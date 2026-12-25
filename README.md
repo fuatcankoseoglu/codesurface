@@ -1,13 +1,13 @@
-<!-- mcp-name: io.github.Codeturion/codesurface -->
+<!-- mcp-name: io.github.fuatcankoseoglu/codesurface -->
 
 # codesurface
 
 [![PyPI Version](https://img.shields.io/pypi/v/codesurface.svg)](https://pypi.org/project/codesurface/)
 [![PyPI Downloads](https://img.shields.io/pypi/dm/codesurface.svg)](https://pypi.org/project/codesurface/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-green)](https://registry.modelcontextprotocol.io/?q=codesurface)
-[![GitHub Stars](https://img.shields.io/github/stars/Codeturion/codesurface)](https://github.com/Codeturion/codesurface)
-[![GitHub Last Commit](https://img.shields.io/github/last-commit/Codeturion/codesurface)](https://github.com/Codeturion/codesurface)
-[![Languages](https://img.shields.io/badge/languages-C%23%20%7C%20C%2B%2B%20%7C%20Go%20%7C%20Java%20%7C%20Python%20%7C%20TS-blueviolet)](https://github.com/Codeturion/codesurface)
+[![GitHub Stars](https://img.shields.io/github/stars/fuatcankoseoglu/codesurface)](https://github.com/fuatcankoseoglu/codesurface)
+[![GitHub Last Commit](https://img.shields.io/github/last-commit/fuatcankoseoglu/codesurface)](https://github.com/fuatcankoseoglu/codesurface)
+[![Languages](https://img.shields.io/badge/languages-C%23%20%7C%20C%2B%2B%20%7C%20Go%20%7C%20Java%20%7C%20Python%20%7C%20TS-blueviolet)](https://github.com/fuatcankoseoglu/codesurface)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Blog Post](https://img.shields.io/badge/Blog-Benchmark%20Write--up-blue)](https://fuatcankoseoglu.com/blog/reducing-llm-agent-hallucinations-through-constrained-api-retrieval)
@@ -123,7 +123,7 @@ Read("Converter.java", offset=504, limit=10)  # 10 lines, ~200 tokens
 
 Measured across 5 real-world projects in 5 languages, each using a 10-step cross-cutting research workflow.
 
-![Total Tokens, Cross-Language Comparison](https://raw.githubusercontent.com/Codeturion/codesurface/master/docs/images/01-total-tokens.png)
+![Total Tokens, Cross-Language Comparison](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/01-total-tokens.png)
 
 | Language | Project | Files | Records | MCP | Skilled | Naive | MCP vs Skilled |
 |----------|---------|------:|--------:|----:|--------:|------:|---------------:|
@@ -133,15 +133,15 @@ Measured across 5 real-world projects in 5 languages, each using a 10-step cross
 | Go | gin | 38 | 534 | **1,791** | 2,770 | 15,300 | 35% fewer |
 | Python | codesurface | 9 | 40 | **753** | 2,000 | 10,400 | 62% fewer |
 
-![Hallucination Risk](https://raw.githubusercontent.com/Codeturion/codesurface/master/docs/images/04-hallucination.png)
+![Hallucination Risk](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/04-hallucination.png)
 
 Even with follow-up reads for implementation detail, the hybrid MCP + targeted Read approach uses **44% fewer tokens** than a skilled Grep+Read agent and **87% fewer** than a naive agent:
 
-![Hybrid Workflow](https://raw.githubusercontent.com/Codeturion/codesurface/master/docs/images/03-hybrid.png)
+![Hybrid Workflow](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/03-hybrid.png)
 
 ### Per-question breakdown
 
-![Per Question](https://raw.githubusercontent.com/Codeturion/codesurface/master/docs/images/02-per-step.png)
+![Per Question](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/02-per-step.png)
 
 See [workflow-benchmark.md](workflow-benchmark.md) for the full step-by-step analysis across all languages.
 
