@@ -38,7 +38,7 @@
     },
     {
       "name": "reindex",
-      "description": "Incrementally update the index by re-parsing only changed, new, or deleted files."
+      "description": "Update the index for new, changed, or deleted files and their re-exports."
     }
   ]
 }

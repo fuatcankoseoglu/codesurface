@@ -3,8 +3,9 @@
 import os
 import sys
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ..filters import PathFilter
@@ -20,6 +21,9 @@ class BaseParser(ABC):
     Subclasses may override `skip_suffixes` or `skip_files` to filter
     out files by suffix or exact name (e.g. ".d.ts", "module-info.java").
     """
+
+    def __init__(self):
+        self.dependencies: dict[str, set[str]] = {}
 
     @property
     @abstractmethod
@@ -98,14 +102,21 @@ class BaseParser(ABC):
         PathFilter handles all default exclusions (node_modules, .git, etc.).
         """
         file_paths = self._walk_files(directory, path_filter)
+        return self.parse_files(directory, map(Path, file_paths), on_progress=on_progress)
+
+    def parse_files(
+        self, directory: Path, paths: Iterable[Path], *,
+        available: set[str] | None = None,
+        on_progress: Callable[[Path], None] | None = None,
+    ) -> list[dict]:
+        """Parse a batch. Incremental batches can reference other files in available."""
         records: list[dict] = []
 
-        for filepath in file_paths:
-            f = Path(filepath)
+        for f in paths:
             try:
                 records.extend(self.parse_file(f, directory))
-            except Exception as e:
-                print(f"codesurface: failed to parse {filepath}: {e}", file=sys.stderr)
+            except Exception as e:  # noqa: BLE001 - Isolate parser failures to one file.
+                print(f"codesurface: failed to parse {f}: {e}", file=sys.stderr)
             finally:
                 if on_progress is not None:
                     on_progress(f)

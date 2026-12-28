@@ -6,13 +6,14 @@ import os
 import re
 import sys
 import time
+from collections import defaultdict
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
 from . import db
 from .filters import PathFilter
-from .parsers import detect_languages, get_parser, get_parsers_for_project
+from .parsers import get_parser, get_parsers_for_project
 
 mcp = FastMCP(
     "codesurface",
@@ -26,6 +27,7 @@ mcp = FastMCP(
 _conn = None
 _project_path: Path | None = None
 _file_mtimes: dict[str, float] = {}  # rel_path → mtime
+_dependencies: dict[str, set[str]] = {}  # file → possible sources of re-exports
 _index_fresh: bool = True  # True = checked for changes since last hit; skip auto-reindex
 _path_filter: PathFilter | None = None
 _language: str | None = None  # CLI --language flag, pins indexing to a single parser
@@ -45,7 +47,7 @@ def _count_files(
 
 def _index_full(project_path: Path, language: str | None = None) -> str:
     """Full parse + rebuild. Used on startup."""
-    global _conn, _file_mtimes
+    global _conn, _file_mtimes, _dependencies
     t0 = time.perf_counter()
 
     if language:
@@ -103,6 +105,7 @@ def _index_full(project_path: Path, language: str | None = None) -> str:
     db_time = time.perf_counter() - t1
 
     _file_mtimes = new_mtimes
+    _dependencies = {f: deps for p in parsers for f, deps in p.dependencies.items()}
 
     stats = db.get_stats(_conn)
     langs = ", ".join(type(p).__name__.replace("Parser", "") for p in parsers)
@@ -112,6 +115,22 @@ def _index_full(project_path: Path, language: str | None = None) -> str:
     )
     print(summary, file=sys.stderr, flush=True)
     return summary
+
+
+def _dependents(files: set[str]) -> set[str]:
+    """Find all files that re-export a changed source, even through other barrels."""
+    reverse = defaultdict(set)
+    for path, sources in _dependencies.items():
+        for source in sources:
+            reverse[source].add(path)
+    pending = list(files)
+    affected = set(files)
+    while pending:
+        for path in reverse.get(pending.pop(), ()):
+            if path not in affected:
+                affected.add(path)
+                pending.append(path)
+    return affected - files
 
 
 def _index_incremental(project_path: Path) -> tuple[str, bool]:
@@ -133,11 +152,6 @@ def _index_incremental(project_path: Path) -> tuple[str, bool]:
         parsers = [get_parser(_language)]
     else:
         parsers = get_parsers_for_project(project_path, path_filter=_path_filter)
-    ext_to_parser: dict[str, object] = {}
-    for parser in parsers:
-        for ext in parser.file_extensions:
-            ext_to_parser[ext] = parser
-
     project_str = str(project_path)
     prefix_len = len(project_str) + 1  # account for trailing path separator
 
@@ -163,30 +177,29 @@ def _index_incremental(project_path: Path) -> tuple[str, bool]:
     if not dirty and not stale:
         elapsed = time.perf_counter() - t0
         stats = db.get_stats(_conn)
-        return (
+        message = (
             f"No changes detected ({len(current)} files scanned in {elapsed:.3f}s). "
-            f"Index: {stats['total']} records",
-            False,
+            f"Index: {stats['total']} records"
         )
+        return message, False
 
-    # Remove stale records
+    affected = _dependents(dirty | deleted) & new_keys
+    dirty.update(affected)
+    stale.update(affected)
+    for path in stale:
+        _dependencies.pop(path, None)
+
+    new_records = []
+    paths = [project_path / rel for rel in sorted(dirty)]
+    for parser in parsers:
+        extensions = set(parser.file_extensions)
+        batch = [p for p in paths if p.suffix in extensions]
+        if batch:
+            new_records.extend(parser.parse_files(project_path, batch, available=new_keys))
+            _dependencies.update(parser.dependencies)
+
     if stale:
         db.delete_by_files(_conn, list(stale))
-
-    # Parse dirty files
-    new_records = []
-    for rel in sorted(dirty):
-        full_path = project_path / Path(rel)
-        suffix = full_path.suffix
-        parser = ext_to_parser.get(suffix)
-        if parser is None:
-            continue
-        try:
-            file_records = parser.parse_file(full_path, project_path)
-            new_records.extend(file_records)
-        except Exception:
-            pass
-
     if new_records:
         db.insert_records(_conn, new_records)
 
@@ -589,11 +602,7 @@ def get_stats() -> str:
 
 @mcp.tool()
 def reindex() -> str:
-    """Incrementally update the index by re-parsing only changed, new, or deleted files.
-
-    Uses file modification times to detect changes. Fast on large codebases —
-    only touches files that actually changed since the last index.
-    """
+    """Update the index for new, changed, or deleted files and their re-exports."""
     global _index_fresh
     if _project_path is None:
         return "No project path configured. Start the server with --project <path>."
@@ -617,7 +626,7 @@ def main():
                              "(e.g. 'tests/**,generated/**')")
     parser.add_argument("--include-submodules", action="store_true", default=False,
                         help="Include git submodules in indexing (excluded by default)")
-    args, remaining = parser.parse_known_args()
+    args, _ = parser.parse_known_args()
 
     global _project_path, _path_filter, _language
 

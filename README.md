@@ -16,7 +16,7 @@
 
 Parses source files, extracts public classes/methods/properties/fields/events, and serves them through 5 MCP tools. Works with Claude Code, Cursor, Windsurf, or any MCP-compatible AI tool.
 
-**Supported languages:** C# (`.cs`), C++ headers (`.h`, `.hpp`, `.hxx`, `.h++`), Go (`.go`), Java (`.java`), Python (`.py`), TypeScript/JavaScript (`.ts`, `.tsx`, `.js`, `.jsx`)
+**Supported languages:** C# (`.cs`), C++ headers (`.h`, `.hpp`, `.hxx`, `.h++`), Go (`.go`), Java (`.java`), Python (`.py`), TypeScript (`.ts`, `.tsx`), JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`)
 
 ## Quick Start
 
@@ -68,12 +68,24 @@ Never read a full file when you have a line number. Only fall back to Grep/Read 
 | `get_signature` | Exact signature by name or FQN | "TryMerge", "CampGame.Services.IMergeService.TryMerge" |
 | `get_class` | Full class reference card with all public members | "BlastBoardModel" → all methods/fields/properties |
 | `get_stats` | Overview of indexed codebase | File count, record counts, namespace breakdown |
-| `reindex` | Incremental index update (mtime-based) | Only re-parses changed/new/deleted files. Also runs automatically on query misses |
+| `reindex` | Incremental index update (mtime-based) | Updates changed files and their re-exports. A query miss can also trigger an update. |
 
 `search`, `get_signature`, and `get_class` accept two optional filters:
 
 - `file_path`: scope results to a directory prefix or exact file (e.g. `"src/services/"` or `"src/services/MergeService.ts"`)
 - `include_tests`: include test files in results (default `false`). Detects `__tests__/`, `tests/`, `test/`, `*.test.*`, `*.spec.*`, `*_test.*`, `test_*`
+
+## JavaScript and TypeScript
+
+The `typescript` parser handles both languages. It reads static exports without JavaScript execution.
+
+- It indexes ES module exports, default exports, and aliases such as `export { add as sum }`.
+- It reads CommonJS assignments to `module.exports` and `exports.name`, including object literals.
+- It treats `x => x * 2` as a function. JSDoc `@param` and `@returns` types fill gaps in signatures. Explicit TypeScript types take precedence.
+
+Barrel files re-export names from other files. CodeSurface follows relative paths to indexed files for named re-exports and `export *`. It skips package imports and dynamic export names.
+
+For example, `index.js` can contain `export { add as sum } from './math.js'`. The query `get_signature("sum", file_path="index.js")` returns the signature under the alias and the line of the re-export.
 
 ## Tested On
 
@@ -231,6 +243,7 @@ codesurface/
 │       ├── csharp.py       # C# parser
 │       ├── go.py           # Go parser
 │       ├── java.py         # Java parser
+│       ├── js_exports.py   # JavaScript and TypeScript re-exports
 │       ├── python_parser.py # Python parser
 │       └── typescript.py   # TypeScript/JavaScript parser
 ├── pyproject.toml
@@ -243,7 +256,7 @@ codesurface/
 <summary>Troubleshooting</summary>
 
 **"No codebase indexed"**
-- Ensure `--project` points to a directory containing supported source files (`.cs`, `.h`, `.hpp`, `.go`, `.java`, `.py`, `.ts`, `.tsx`, `.js`, `.jsx`)
+- Check that the `--project` directory contains supported source files (`.cs`, `.h`, `.hpp`, `.go`, `.java`, `.py`, `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`).
 - The server indexes at startup. Check stderr for `[codesurface] scanning N files...` and `[codesurface] done:` lines
 
 **Server won't start**
