@@ -6,6 +6,14 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .cpp import CppParser
+from .csharp import CSharpParser
+from .go import GoParser
+from .java import JavaParser
+from .python_parser import PythonParser
+from .rust import RustParser
+from .typescript import TypeScriptParser
+
 if TYPE_CHECKING:
     from ..filters import PathFilter
     from .base import BaseParser
@@ -32,7 +40,7 @@ def get_parser(lang: str) -> BaseParser:
 
 def detect_languages(
     project_dir: Path,
-    path_filter: "PathFilter | None" = None,
+    path_filter: PathFilter | None = None,
 ) -> list[str]:
     """Detect which registered languages are present in *project_dir*.
 
@@ -62,7 +70,7 @@ def detect_languages(
 
 def get_parsers_for_project(
     project_dir: Path,
-    path_filter: "PathFilter | None" = None,
+    path_filter: PathFilter | None = None,
 ) -> list[BaseParser]:
     """Return parser instances for every language detected in *project_dir*."""
     return [get_parser(lang) for lang in detect_languages(project_dir, path_filter)]
@@ -75,16 +83,10 @@ def all_extensions() -> list[str]:
 
 # --- Auto-register built-in parsers ---
 
-from .cpp import CppParser  # noqa: E402
-from .csharp import CSharpParser  # noqa: E402
-from .go import GoParser  # noqa: E402
-from .java import JavaParser  # noqa: E402
-from .python_parser import PythonParser  # noqa: E402
-from .typescript import TypeScriptParser  # noqa: E402
-
 register("cpp", CppParser)
 register("csharp", CSharpParser)
 register("go", GoParser)
 register("java", JavaParser)
 register("python", PythonParser)
+register("rust", RustParser)
 register("typescript", TypeScriptParser)

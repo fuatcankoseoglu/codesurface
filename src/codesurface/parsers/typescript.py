@@ -12,14 +12,8 @@ from tree_sitter import Language, Node, Parser
 
 from ..filters import PathFilter
 from .base import BaseParser
-from .js_exports import (
-    EXTENSIONS,
-    Module,
-    ReExport,
-    candidates,
-    module_name,
-    resolve_exports,
-)
+from .exports import Module, ReExport
+from .js_exports import EXTENSIONS, candidates, module_name, resolve_exports
 
 _SKIP_SUFFIXES = (
     ".d.ts",

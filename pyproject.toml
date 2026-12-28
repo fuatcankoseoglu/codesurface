@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "codesurface"
 version = "0.9.0"
-description = "MCP server that indexes a codebase's public API at startup and serves it via compact tool responses. Pluggable parsers for C#, Go, Java, TypeScript, Python, C++, and more."
+description = "MCP server for public API lookups in Rust, C#, C++, Go, Java, JavaScript, Python, and TypeScript."
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
 authors = [
     {name = "Codeturion", email = "fuatcankoseoglu@gmail.com"},
 ]
-keywords = ["mcp", "csharp", "go", "golang", "typescript", "python", "java", "api", "index", "code-intelligence"]
+keywords = ["mcp", "rust", "csharp", "cpp", "go", "golang", "javascript", "typescript", "python", "java", "api", "index", "code-intelligence"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -27,6 +27,7 @@ classifiers = [
 dependencies = [
     "mcp[cli]>=1.8.0,<2",
     "tree-sitter>=0.25,<0.26",
+    "tree-sitter-rust>=0.24.2,<0.25",
     "tree-sitter-typescript>=0.23.2,<0.24",
 ]
 

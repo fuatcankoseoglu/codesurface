@@ -18,9 +18,9 @@ from .parsers import get_parser, get_parsers_for_project
 mcp = FastMCP(
     "codesurface",
     instructions=(
-        "Codebase API server. When looking up classes, methods, signatures, "
-        "or API structure, use these tools BEFORE Grep, Glob, or Read. "
-        "They return compact, ranked results that save tokens vs reading source files."
+        "Use these tools before Grep, Glob, or Read for public API lookups. "
+        "Use get_class for classes, structs, enums, interfaces, and Rust traits. "
+        "Use get_signature for functions and methods."
     ),
 )
 
@@ -334,8 +334,8 @@ def search(
 ) -> str:
     """Search the indexed API by keyword.
 
-    Find classes, methods, properties, fields, and events.
-    Returns ranked results with signatures.
+    Results include public types, functions, methods, properties, fields, and events.
+    Rust functions use the "method" filter. Enum variants use "field".
 
     Args:
         query: Search terms (e.g. "MergeService", "BlastBoard", "GridCoord")
@@ -373,13 +373,10 @@ def search(
 @mcp.tool()
 def get_signature(name: str, file_path: str | None = None,
                   include_tests: bool = False) -> str:
-    """Look up the exact signature of an API member by name or FQN.
-
-    Use when you need exact parameter types, return types, or method signatures
-    without reading the full source file.
+    """Look up an API signature by name or fully qualified path.
 
     Args:
-        name: Member name or FQN, e.g. "TryMerge", "CampGame.Services.IMergeService.TryMerge"
+        name: A name or path such as "TryMerge" or "crate::store::Entry::read".
         file_path: Optional path prefix to scope the lookup
         include_tests: If true, include test files in results (default false)
     """
@@ -391,10 +388,9 @@ def get_signature(name: str, file_path: str | None = None,
         # 1. Exact FQN match
         record = db.get_by_fqn(_conn, name)
         if record:
-            # Skip test-file results unless include_tests
-            if not include_tests and _is_test_file(record.get("file_path", "")):
-                pass  # fall through to substring search
-            else:
+            path = record["file_path"]
+            in_scope = not file_path or path == file_path or path.startswith(file_path.rstrip("/") + "/")
+            if in_scope and (include_tests or not _is_test_file(path)):
                 return _format_record(record)
 
         # 2. Substring match (overloads or partial FQN)
@@ -451,13 +447,12 @@ def get_signature(name: str, file_path: str | None = None,
 @mcp.tool()
 def get_class(class_name: str, file_path: str | None = None,
               include_tests: bool = False) -> str:
-    """Get a complete reference card for a class — all public members.
+    """Show the public members of a class, struct, enum, interface, or trait.
 
-    Shows every method, property, field, and event with signatures.
-    Replaces reading the entire source file.
+    Rust results include fields, enum variants, and methods from impl blocks.
 
     Args:
-        class_name: Class name, e.g. "BlastBoardModel", "IMergeService", "CampGridService"
+        class_name: A type name or path such as "BlastBoardModel" or "crate::store::Entry".
         file_path: Optional path prefix to scope the lookup
         include_tests: If true, include test files in results (default false)
     """
@@ -499,7 +494,8 @@ def get_class(class_name: str, file_path: str | None = None,
             # Show disambiguation notice
             ns_filter = _pick_primary_namespace(namespaces, members)
             if ns_filter is not None:
-                members = db.get_class_members(_conn, short_name, namespace=ns_filter, file_path=file_path)
+                members = db.get_class_members(_conn, short_name, namespace=ns_filter,
+                                               file_path=file_path, include_tests=include_tests)
 
     _index_fresh = False
     type_record = next((m for m in members if m["member_type"] == "type"), None)
@@ -620,7 +616,7 @@ def main():
     parser.add_argument("--project", default=None,
                         help="Path to source directory to index")
     parser.add_argument("--language", default=None,
-                        help="Language to parse (e.g. csharp). Auto-detected if omitted.")
+                        help="Use one parser, for example --language rust. The default detects all languages.")
     parser.add_argument("--exclude", default=None,
                         help="Comma-separated glob patterns to exclude from indexing "
                              "(e.g. 'tests/**,generated/**')")
