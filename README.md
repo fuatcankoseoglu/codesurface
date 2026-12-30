@@ -11,7 +11,7 @@
 [![Languages: C#, C++, Go, Java, JavaScript, Python, Rust, TypeScript](https://img.shields.io/badge/languages-C%23%20%7C%20C%2B%2B%20%7C%20Go%20%7C%20Java%20%7C%20JS%20%7C%20Python%20%7C%20Rust%20%7C%20TS-blueviolet)](#supported-languages)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Blog Post](https://img.shields.io/badge/Blog-Benchmark%20Write--up-blue)](https://fuatcankoseoglu.com/blog/reducing-llm-agent-hallucinations-through-constrained-api-retrieval)
+[![Benchmarks for 200 lookups](https://img.shields.io/badge/benchmarks-200%20lookups-007966)](#benchmarks)
 
 **CodeSurface indexes the public API of a codebase and serves it through five MCP tools.**
 
@@ -131,76 +131,42 @@ Barrel files re-export names from other files. CodeSurface follows relative path
 
 For example, `index.js` can contain `export { add as sum } from './math.js'`. The query `get_signature("sum", file_path="index.js")` returns the signature under the alias and the line of the re-export.
 
-## Tested On
+## Line numbers for targeted reads
 
-| Project | Language | Files | Records | Time |
-|---------|----------|-------|---------|------|
-| [vscode](https://github.com/microsoft/vscode) | TypeScript | 6,611 | 88,293 | 9.3s |
-| [Paper](https://github.com/PaperMC/Paper) | Java | 2,909 | 33,973 | 2.3s |
-| [client-go](https://github.com/kubernetes/client-go) | Go | 219 | 2,760 | 0.4s |
-| [langchain](https://github.com/langchain-ai/langchain) | Python | 1,880 | 12,418 | 1.1s |
-| [pydantic](https://github.com/pydantic/pydantic) | Python | 365 | 9,648 | 0.3s |
-| [guava](https://github.com/google/guava) | Java | 891 | 8,377 | 2.4s |
-| [immich](https://github.com/immich-app/immich) | TypeScript | 919 | 7,957 | 0.6s |
-| [fastapi](https://github.com/tiangolo/fastapi) | Python | 881 | 5,713 | 0.5s |
-| [ant-design](https://github.com/ant-design/ant-design) | TypeScript | 2,947 | 5,452 | 0.9s |
-| [dify](https://github.com/langgenius/dify) | TypeScript | 4,903 | 5,038 | 1.9s |
-| [crawlee-python](https://github.com/apify/crawlee-python) | Python | 386 | 2,473 | 0.3s |
-| [flask](https://github.com/pallets/flask) | Python | 63 | 872 | <0.1s |
-| [cobra](https://github.com/spf13/cobra) | Go | 15 | 249 | <0.1s |
-| [gin](https://github.com/gin-gonic/gin) | Go | 41 | 574 | <0.1s |
-| [memchr 2.8.3](https://github.com/BurntSushi/memchr) | Rust | 24 | 379 | <0.1s |
-| Unity game (private) | C# | 129 | 1,018 | 0.1s |
+Each record includes the first and last lines of the declaration in `line_start` and `line_end`. Line numbers start at 1.
 
-## Line Numbers for Targeted Reads
+For example, which feature enables Tokio's `new_multi_thread` method? An agent can call `get_signature("new_multi_thread")` to get the signature and the location, `runtime/builder.rs:245`.
 
-Every record includes `line_start` and `line_end` (1-indexed). Multi-line declarations span the full signature:
+The agent can then read [seven lines around the declaration](https://github.com/tokio-rs/tokio/blob/5f3296df77ad594779d1fe1a1583078ca9832daf/tokio/src/runtime/builder.rs#L242-L248) to find the `rt-multi-thread` feature.
 
-```
-[METHOD] com.google.common.base.Converter.from
-  Signature: static Converter<A, B> from(Function<...> forward, Function<...> backward)
-  File: Converter.java:504-506          ← multi-line signature
-
-[METHOD] server.AlbumController.createAlbum
-  Signature: createAlbum(@Auth() auth: AuthDto, @Body() dto: CreateAlbumDto)
-  File: album.controller.ts:46          ← single-line
+```sh
+sed -n '242,248p' tokio/src/runtime/builder.rs
 ```
 
-This lets AI agents do **targeted reads** instead of reading full files:
-
-```python
-# Instead of reading the entire 600-line file:
-Read("Converter.java")                     # 600 lines, ~12k tokens
-
-# Read just the method + context:
-Read("Converter.java", offset=504, limit=10)  # 10 lines, ~200 tokens
-```
+The lookup returned 77 tokens. The read added 88, for **165 tokens** in total. A project-wide ripgrep search with three lines of context returned **2,332 tokens**.
 
 ## Benchmarks
 
-Measured across 5 real-world projects in 5 languages, each using a 10-step cross-cutting research workflow.
+CodeSurface v0.10.0 returned **76.4% fewer output tokens** than `rg -C3` across 160 lookups where both tools returned the target declaration. Both tools started with just the method name.
 
-![Total Tokens, Cross-Language Comparison](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/01-total-tokens.png)
+| ripgrep output | Both found the target | CodeSurface tokens | ripgrep tokens | Tokens saved |
+|---|---:|---:|---:|---:|
+| Matches with three lines of context | 160 of 200 | 40,363 | 170,745 | **130,382 (76.4%)** |
+| Matches only | 145 of 200 | 35,579 | 43,607 | **8,028 (18.4%)** |
 
-| Language | Project | Files | Records | MCP | Skilled | Naive | MCP vs Skilled |
-|----------|---------|------:|--------:|----:|--------:|------:|---------------:|
-| C# | Unity game | 129 | 1,034 | **1,021** | 4,453 | 11,825 | 77% fewer |
-| TypeScript | immich | 694 | 8,344 | **1,451** | 4,500 | 14,550 | 68% fewer |
-| Java | guava | 891 | 8,377 | **1,851** | 4,200 | 26,700 | 56% fewer |
-| Go | gin | 38 | 534 | **1,791** | 2,770 | 15,300 | 35% fewer |
-| Python | codesurface | 9 | 40 | **753** | 2,000 | 10,400 | 62% fewer |
+![Output tokens saved per project compared with ripgrep with three lines of context, from 42.2% to 87.0%](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/benchmark-tokens.png)
 
-![Hallucination Risk](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/04-hallucination.png)
+Across all 200 attempts, CodeSurface returned the target 173 times. Ripgrep returned it 187 times with context and 172 times without context. For common names, `get_signature` can limit the response to ten matches.
 
-Even with follow-up reads for implementation detail, the hybrid MCP + targeted Read approach uses **44% fewer tokens** than a skilled Grep+Read agent and **87% fewer** than a naive agent:
+The benchmark counts output text with `o200k_base`. It excludes retries and protocol metadata.
 
-![Hybrid Workflow](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/03-hybrid.png)
+### Index and lookup times
 
-### Per-question breakdown
+CodeSurface scanned **1,052 files** and indexed **11,010 records**. On an Apple M2 Pro, 1,000 warm lookups by fully qualified name took **1.60 ms** at the median. The 95th percentile was **2.56 ms**.
 
-![Per Question](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/02-per-step.png)
+![Median full index time and time after one file change across eight projects](https://raw.githubusercontent.com/fuatcankoseoglu/codesurface/master/docs/images/benchmark-index.png)
 
-See [workflow-benchmark.md](workflow-benchmark.md) for the full step-by-step analysis across all languages.
+[Benchmark report and instructions](https://github.com/fuatcankoseoglu/codesurface/blob/master/workflow-benchmark.md) · [Raw measurements](https://github.com/fuatcankoseoglu/codesurface/blob/master/benchmarks/queries.csv)
 
 ## Filtering What Gets Indexed
 

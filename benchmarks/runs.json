@@ -1,0 +1,155 @@
+{
+  "utc": "2026-12-28T22:42:43+00:00",
+  "name_lookup_utc": "2026-12-28T23:18:44+00:00",
+  "platform": "macOS-26.0-arm64-arm-64bit-Mach-O",
+  "cpu": "Apple M2 Pro",
+  "python": "3.13.14",
+  "packages": {
+    "codesurface": "0.10.0",
+    "mcp": "1.30.0",
+    "tiktoken": "0.12.0",
+    "tree-sitter": "0.25.2",
+    "tree-sitter-typescript": "0.23.2",
+    "tree-sitter-rust": "0.24.2"
+  },
+  "encoding": "o200k_base",
+  "rg": "ripgrep 16.0.0 (rev 669cb4c755)",
+  "projects": [
+    {
+      "language": "C#",
+      "repo": "JamesNK/Newtonsoft.Json",
+      "scope": "Src/Newtonsoft.Json",
+      "revision": "0a2e291c0d9c0c7675d445703e51750363a549ef",
+      "parser": "csharp",
+      "scanned": 233,
+      "files": 216,
+      "records": 1842,
+      "full_index_ns": [
+        106316000,
+        107285125,
+        106522916,
+        104450166,
+        104250958
+      ]
+    },
+    {
+      "language": "C++",
+      "repo": "gabime/spdlog",
+      "scope": "include/spdlog",
+      "revision": "8e5613379f5140fefb0b60412fbf1f5406e7c7f8",
+      "parser": "cpp",
+      "scanned": 105,
+      "files": 88,
+      "records": 2881,
+      "full_index_ns": [
+        407020667,
+        406243000,
+        406596791,
+        416551875,
+        409244541
+      ]
+    },
+    {
+      "language": "Go",
+      "repo": "gin-gonic/gin",
+      "scope": ".",
+      "revision": "75ccf94d605a05fe24817fc2f166f6f2959d5cea",
+      "parser": "go",
+      "scanned": 53,
+      "files": 34,
+      "records": 474,
+      "full_index_ns": [
+        42657792,
+        41905625,
+        41630583,
+        43144291,
+        40598084
+      ]
+    },
+    {
+      "language": "Java",
+      "repo": "jhy/jsoup",
+      "scope": "src/main/java",
+      "revision": "7c56eb26c8cc772c5c3d0e052dc076a128173c85",
+      "parser": "java",
+      "scanned": 70,
+      "files": 62,
+      "records": 1131,
+      "full_index_ns": [
+        139771458,
+        140306334,
+        140492167,
+        139033500,
+        141617500
+      ]
+    },
+    {
+      "language": "JavaScript",
+      "repo": "axios/axios",
+      "scope": "lib",
+      "revision": "b2cb45d5a533a5465c99559b16987e4d5fc08cbc",
+      "parser": "typescript",
+      "scanned": 59,
+      "files": 58,
+      "records": 102,
+      "full_index_ns": [
+        18528667,
+        17869959,
+        20935334,
+        19069042,
+        18630250
+      ]
+    },
+    {
+      "language": "Python",
+      "repo": "pydantic/pydantic",
+      "scope": "pydantic",
+      "revision": "df05e69a8a3fb37628a0e3a33518ca0425334bc9",
+      "parser": "python",
+      "scanned": 103,
+      "files": 83,
+      "records": 2006,
+      "full_index_ns": [
+        88357917,
+        91807041,
+        87679708,
+        88570125,
+        88547584
+      ]
+    },
+    {
+      "language": "Rust",
+      "repo": "tokio-rs/tokio",
+      "scope": "tokio/src",
+      "revision": "5f3296df77ad594779d1fe1a1583078ca9832daf",
+      "parser": "rust",
+      "scanned": 364,
+      "files": 58,
+      "records": 1203,
+      "full_index_ns": [
+        331783083,
+        327282709,
+        339978459,
+        336677584,
+        334292042
+      ]
+    },
+    {
+      "language": "TypeScript",
+      "repo": "vuejs/core",
+      "scope": "packages/runtime-core/src",
+      "revision": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+      "parser": "typescript",
+      "scanned": 65,
+      "files": 65,
+      "records": 1371,
+      "full_index_ns": [
+        79275750,
+        79156833,
+        79820208,
+        78053666,
+        79346000
+      ]
+    }
+  ]
+}
