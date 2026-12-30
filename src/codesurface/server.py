@@ -18,11 +18,17 @@ from .parsers import get_parser, get_parsers_for_project
 mcp = FastMCP(
     "codesurface",
     instructions=(
-        "Use these tools before Grep, Glob, or Read for public API lookups. "
+        "Use these tools before Grep, Glob, or Read to find a public declaration, "
+        "its signature, or the members of a type. "
         "Use get_class for classes, structs, enums, interfaces, and Rust traits. "
-        "Use get_signature for functions and methods."
+        "Use get_signature for functions and methods. "
+        "The index has declarations only. Use Grep or the type checker for usages. "
+        "Use Grep for function bodies, comments, strings, data files, and tests."
     ),
 )
+
+# Claude Code defers MCP tools behind a search step unless a tool asks to load upfront.
+_LOAD_UPFRONT = {"anthropic/alwaysLoad": True}
 
 _conn = None
 _project_path: Path | None = None
@@ -324,7 +330,7 @@ def _format_record(r: dict) -> str:
     return "\n".join(lines)
 
 
-@mcp.tool()
+@mcp.tool(meta=_LOAD_UPFRONT)
 def search(
     query: str,
     n_results: int = 5,
@@ -370,7 +376,7 @@ def search(
     return "\n".join(parts)
 
 
-@mcp.tool()
+@mcp.tool(meta=_LOAD_UPFRONT)
 def get_signature(name: str, file_path: str | None = None,
                   include_tests: bool = False) -> str:
     """Look up an API signature by name or fully qualified path.
@@ -410,9 +416,15 @@ def get_signature(name: str, file_path: str | None = None,
             db._add_test_exclusion(test_clauses, test_params)
         test_clause = "".join(f" AND {c}" for c in test_clauses)
 
+        # Declarations with this name come first, then partial names, then
+        # records that only mention the name in their parameter types.
+        path = "substr(fqn, 1, instr(fqn || '(', '(') - 1)"
         rows = _conn.execute(
-            f"SELECT * FROM api_records WHERE fqn LIKE ?{file_clause}{test_clause} ORDER BY fqn",
-            (f"%{name}%", *file_params, *test_params),
+            f"SELECT * FROM api_records WHERE fqn LIKE ?{file_clause}{test_clause} "
+            f"ORDER BY CASE WHEN {path} = ? OR {path} LIKE ? OR {path} LIKE ? THEN 0 "
+            f"WHEN {path} LIKE ? THEN 1 ELSE 2 END, member_type != 'type', fqn",
+            (f"%{name}%", *file_params, *test_params,
+             name, f"%.{name}", f"%:{name}", f"%{name}%"),
         ).fetchall()
         if rows:
             parts = [f"Found {len(rows)} match(es) for '{name}':\n"]
@@ -444,7 +456,7 @@ def get_signature(name: str, file_path: str | None = None,
     return f"No results found for '{name}'."
 
 
-@mcp.tool()
+@mcp.tool(meta=_LOAD_UPFRONT)
 def get_class(class_name: str, file_path: str | None = None,
               include_tests: bool = False) -> str:
     """Show the public members of a class, struct, enum, interface, or trait.

@@ -58,7 +58,9 @@ Add this to your project's `CLAUDE.md` (or equivalent instructions file). **This
 ````markdown
 ## Codebase API Lookup (codesurface MCP)
 
-Use codesurface MCP tools BEFORE Grep, Glob, Read, or Task (subagents) for any class/method/field lookup. This applies to you AND any subagents you spawn.
+Use codesurface MCP tools BEFORE Grep, Glob, Read, or Task (subagents) to find a class, method, or field declaration. This applies to you AND any subagents you spawn.
+
+The index has declarations only. Use Grep or the type checker for usages. Use Grep for function bodies, comments, strings, data files, and tests.
 
 | Tool | Use when | Example |
 |------|----------|---------|
@@ -71,10 +73,12 @@ Every result includes file path + line numbers. Use them for targeted reads:
 - `File: Service.cs:32` → `Read("Service.cs", offset=32, limit=15)`
 - `File: Converter.java:504-506` → `Read("Converter.java", offset=504, limit=10)`
 
-Never read a full file when you have a line number. Only fall back to Grep/Read for implementation details (method bodies, control flow).
+Never read a full file when you have a line number.
 ````
 
 ## Tools
+
+In Claude Code, `search`, `get_signature`, and `get_class` load at startup. To defer them, change the [tool search settings](https://code.claude.com/docs/en/mcp#configure-tool-search).
 
 | Tool | Purpose | Example |
 |------|---------|---------|
